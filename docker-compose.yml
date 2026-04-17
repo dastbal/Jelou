@@ -24,12 +24,16 @@ services:
       context: ./customers-api
       dockerfile: ../Dockerfile.api
     container_name: customers_api
+    command: npm run start:dev
     ports:
       - "3001:3001"
     environment:
       - DATABASE_URL=mysql://user:password@mysql:3306/b2b_orders
       - SERVICE_TOKEN=super-secret-token
       - PORT=3001
+    volumes:
+      - ./customers-api:/app
+      - /app/node_modules
     depends_on:
       mysql:
         condition: service_healthy
@@ -39,6 +43,7 @@ services:
       context: ./orders-api
       dockerfile: ../Dockerfile.api
     container_name: orders_api
+    command: npm run start:dev
     ports:
       - "3002:3002"
     environment:
@@ -46,6 +51,9 @@ services:
       - SERVICE_TOKEN=super-secret-token
       - CUSTOMERS_API_URL=http://customers-api:3001
       - PORT=3002
+    volumes:
+      - ./orders-api:/app
+      - /app/node_modules
     depends_on:
       mysql:
         condition: service_healthy

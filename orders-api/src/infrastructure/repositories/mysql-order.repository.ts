@@ -64,7 +64,10 @@ export class MySqlOrderRepository implements IOrderRepository {
   }
 
   async findAll(options: { status?: OrderStatus; from?: Date; to?: Date; cursor?: number; limit?: number }): Promise<Order[]> {
-    const { status, from, to, cursor, limit = 10 } = options;
+    const { status, from, to } = options;
+    const cursor = options.cursor ? Number(options.cursor) : undefined;
+    const limit = options.limit ? Number(options.limit) : 10;
+
     let query = 'SELECT * FROM orders WHERE 1=1';
     const params: any[] = [];
 
@@ -80,15 +83,15 @@ export class MySqlOrderRepository implements IOrderRepository {
       query += ' AND created_at <= ?';
       params.push(to);
     }
-    if (cursor) {
+    if (cursor && !isNaN(cursor)) {
       query += ' AND id > ?';
       params.push(cursor);
     }
 
     query += ' ORDER BY id ASC LIMIT ?';
-    params.push(limit);
+    params.push(limit || 10);
 
-    const [rows] = await this.pool.execute<RowDataPacket[]>(query, params);
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, params);
     return rows as Order[];
   }
 
@@ -106,7 +109,10 @@ export class MySqlOrderRepository implements IOrderRepository {
   }
 
   async findAllProducts(options: { search?: string; cursor?: number; limit?: number }): Promise<Product[]> {
-    const { search, cursor, limit = 10 } = options;
+    const search = options.search;
+    const cursor = options.cursor ? Number(options.cursor) : undefined;
+    const limit = options.limit ? Number(options.limit) : 10;
+
     let query = 'SELECT * FROM products WHERE 1=1';
     const params: any[] = [];
 
@@ -114,15 +120,15 @@ export class MySqlOrderRepository implements IOrderRepository {
       query += ' AND (name LIKE ? OR sku LIKE ?)';
       params.push(`%${search}%`, `%${search}%`);
     }
-    if (cursor) {
+    if (cursor && !isNaN(cursor)) {
       query += ' AND id > ?';
       params.push(cursor);
     }
 
     query += ' ORDER BY id ASC LIMIT ?';
-    params.push(limit);
+    params.push(limit || 10);
 
-    const [rows] = await this.pool.execute<RowDataPacket[]>(query, params);
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, params);
     return rows as Product[];
   }
 
@@ -156,7 +162,7 @@ export class MySqlOrderRepository implements IOrderRepository {
   }
 
   async updateIdempotencyKey(key: string, data: Partial<IdempotencyKey>): Promise<void> {
-    const fields = Object.keys(data);
+    const fields = Object.keys(data).filter(k => data[k] !== undefined);
     const setClause = fields.map(f => `${f} = ?`).join(', ');
     const params = [...fields.map(f => data[f]), key];
     await this.pool.execute(`UPDATE idempotency_keys SET ${setClause} WHERE \`key\` = ?`, params);

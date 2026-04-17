@@ -7,11 +7,18 @@ export class MySqlCustomerRepository implements ICustomerRepository {
   constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
 
   async create(customer: Customer): Promise<Customer> {
-    const [result] = await this.pool.execute<ResultSetHeader>(
-      'INSERT INTO customers (name, email, phone) VALUES (?, ?, ?)',
-      [customer.name, customer.email, customer.phone],
-    );
-    return { ...customer, id: result.insertId };
+    try {
+      const [result] = await this.pool.execute<ResultSetHeader>(
+        'INSERT INTO customers (name, email, phone) VALUES (?, ?, ?)',
+        [customer.name, customer.email, customer.phone],
+      );
+      return { ...customer, id: result.insertId };
+    } catch (error: any) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new Error(`Customer with email ${customer.email} already exists`);
+      }
+      throw error;
+    }
   }
 
   async findById(id: number): Promise<Customer | null> {
@@ -24,7 +31,10 @@ export class MySqlCustomerRepository implements ICustomerRepository {
   }
 
   async findAll(options: { search?: string; cursor?: number; limit?: number }): Promise<Customer[]> {
-    const { search, cursor, limit = 10 } = options;
+    const search = options.search;
+    const cursor = options.cursor ? Number(options.cursor) : undefined;
+    const limit = options.limit ? Number(options.limit) : 10;
+
     let query = 'SELECT * FROM customers WHERE deleted_at IS NULL';
     const params: any[] = [];
 
@@ -33,20 +43,20 @@ export class MySqlCustomerRepository implements ICustomerRepository {
       params.push(`%${search}%`, `%${search}%`);
     }
 
-    if (cursor) {
+    if (cursor && !isNaN(cursor)) {
       query += ' AND id > ?';
       params.push(cursor);
     }
 
     query += ' ORDER BY id ASC LIMIT ?';
-    params.push(limit);
+    params.push(limit || 10);
 
-    const [rows] = await this.pool.execute<RowDataPacket[]>(query, params);
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, params);
     return rows as Customer[];
   }
 
   async update(id: number, customer: Partial<Customer>): Promise<void> {
-    const fields = Object.keys(customer).filter(k => k !== 'id');
+    const fields = Object.keys(customer).filter(k => k !== 'id' && customer[k] !== undefined);
     if (fields.length === 0) return;
 
     const setClause = fields.map(f => `${f} = ?`).join(', ');
