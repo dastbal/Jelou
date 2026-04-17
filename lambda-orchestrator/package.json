@@ -1,0 +1,15 @@
+{
+  "name": "lambda-orchestrator",
+  "version": "1.0.0",
+  "description": "B2B Lambda Orchestrator",
+  "main": "handler.js",
+  "scripts": {
+    "dev": "serverless offline start --reloadHandler",
+    "deploy": "serverless deploy"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "serverless": "^4.0.0",
+    "serverless-offline": "^13.3.3"
+  }
+}

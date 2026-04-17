@@ -1,0 +1,78 @@
+openapi: 3.0.0
+info:
+  title: B2B Orders API
+  description: Management of products, stock, and orders.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3002
+    description: Local server
+paths:
+  /products:
+    get:
+      tags: [Products]
+      summary: List products
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: cursor
+          in: query
+          schema: { type: integer }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 10 }
+      responses:
+        '200':
+          description: OK
+  /orders:
+    post:
+      tags: [Orders]
+      summary: Create order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id, items]
+              properties:
+                customer_id: { type: integer }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [product_id, qty]
+                    properties:
+                      product_id: { type: integer }
+                      qty: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Created
+  /orders/{id}/confirm:
+    post:
+      tags: [Orders]
+      summary: Confirm order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: X-Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+  /orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      summary: Cancel order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK

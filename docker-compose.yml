@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: b2b_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: b2b_orders
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # customers-api:
+  #   build: ./customers-api
+  #   container_name: customers_api
+  #   ports:
+  #     - "3001:3001"
+  #   environment:
+  #     - DATABASE_URL=mysql://user:password@mysql:3306/b2b_orders
+  #     - SERVICE_TOKEN=super-secret-token
+  #   depends_on:
+  #     mysql:
+  #       condition: service_healthy
+
+  # orders-api:
+  #   build: ./orders-api
+  #   container_name: orders_api
+  #   ports:
+  #     - "3002:3002"
+  #   environment:
+  #     - DATABASE_URL=mysql://user:password@mysql:3306/b2b_orders
+  #     - SERVICE_TOKEN=super-secret-token
+  #     - CUSTOMERS_API_URL=http://customers-api:3001
+  #   depends_on:
+  #     - mysql
+  #     - customers-api
