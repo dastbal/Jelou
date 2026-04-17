@@ -1,94 +1,101 @@
 # B2B Order Management System (Monorepo)
 
-This project is a distributed assessment for a Senior Backend role, implementing a microservices architecture with **NestJS**, **MySQL**, **Docker**, and an **AWS Lambda Orchestrator**.
-
-## 🚀 Architecture Overview
-
-The system consists of:
-- **Customers API (Port 3001):** Manages B2B customers.
-- **Orders API (Port 3002):** Manages products, stock, and orders.
-- **Lambda Orchestrator:** Sequential orchestration of orders (Validation -> Creation -> Confirmation).
-
-### Key Architectural Decisions
-1. **DDD Structure:** Separated by Domain, Application, and Infrastructure layers.
-2. **Pure SQL:** Uses `mysql2/promise` with parameterized queries (No ORM).
-3. **Idempotency:** Implemented via a specialized SQL table and serializable checks.
-4. **Atomic Transactions:** Stock management uses `UPDATE ... WHERE stock >= ?` within ACID transactions.
-5. **Distributed Tracing:** Every request propagates an `X-Correlation-Id` across the entire system.
+Professional assessment implementation for a **Senior Backend Role**. This system manages a distributed B2B ordering flow using **NestJS**, **MySQL**, **Docker**, and an **AWS Lambda Orchestrator**.
 
 ---
 
-## 🛠️ Setup and Installation
+## 🚀 Quick Start (For Examiners)
 
-### Prerequisites
-- Docker & Docker Compose
-- Node.js (v20 or v22)
-- npm
+Follow these steps to lift and verify the entire system:
 
-### 1. Database Initialization
-The database will be automatically initialized when you run the Docker containers.
-- **Schema:** `/db/schema.sql`
-- **Seed Data:** `/db/seed.sql`
+### 1. Prerequisites
+- **Docker & Docker Compose**
+- **Node.js v22** (required for Lambda Orchestrator)
+- **NPM**
 
-### 2. Local Deployment with Docker
-From the root directory:
+### 2. Infrastructure & APIs (Docker)
+From the root directory, you have two ways to start the backend:
+
+**Option A: Detached Mode (Background)**
 ```bash
-docker-compose build
-docker-compose up -d
+docker compose up -d --build
 ```
-Verity health:
-- Customers API: `http://localhost:3001/health`
-- Orders API: `http://localhost:3002/health`
 
-### 3. Lambda Local Execution
+**Option B: Interactive Mode (Recommended for testing logs)**
+```bash
+docker compose up --build
+```
+
+> [!IMPORTANT]
+> MySQL might take up to 10-15 seconds to fully initialize the schema and seed data on the first run. 
+
+### 3. Verify System Health
+Once the containers are running, verify the APIs are responsive:
+```bash
+# Customers API Health
+curl http://localhost:3001/health
+
+# Orders API Health
+curl http://localhost:3002/health
+```
+
+### 4. Lambda Orchestrator (Local)
+The orchestrator runs outside Docker to simulate a Serverless environment:
 ```bash
 cd lambda-orchestrator
 npm install
-npm run dev # Runs serverless-offline
+npm run dev
 ```
-The Lambda will be available at: `http://localhost:3000/dev/orchestrator/create-and-confirm-order`
+Local Endpoint: `http://localhost:3000/dev/orchestrator/create-and-confirm-order`
 
 ---
 
-## 📖 API Documentation
+## 🧪 Step-by-Step Business Flow Test
 
-Each service exposes an interactive Swagger Documentation:
-- **Customers Swagger:** `http://localhost:3001/api/docs`
-- **Orders Swagger:** `http://localhost:3002/api/docs`
+Use these `cURL` commands to verify the full flow:
 
-Static OpenAPI files are located in:
-- `customers-api/openapi.yaml`
-- `orders-api/openapi.yaml`
-
----
-
-## 🧪 Testing the Flow
-
-You can use the following cURL example to test the full orchestration:
-
+### Step 1: Create a Customer
 ```bash
-curl --request POST \
-  --url http://localhost:3000/dev/orchestrator/create-and-confirm-order \
-  --header 'Content-Type: application/json' \
-  --data '{
-	"customer_id": 3,
-	"items": [
-		{ "product_id": 1, "qty": 2 }
-	],
-	"idempotency_key": "order-key-123456",
-	"correlation_id": "req-999"
+curl -X POST http://localhost:3001/customers \
+  -H "Content-Type: application/json" \
+  -d '{"name": "ACME Corp", "email": "ops@acme.com", "phone": "+1 555-001"}'
+```
+
+### Step 2: Search for Products (Verify Seed Data)
+```bash
+curl "http://localhost:3002/products?search=Mouse"
+```
+
+### Step 3: Run Full Orchestration
+Execute the Lambda to validate customer, create order, and confirm it:
+```bash
+curl -X POST http://localhost:3000/dev/orchestrator/create-and-confirm-order \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_id": 1,
+    "items": [
+        { "product_id": 1, "qty": 5 }
+    ],
+    "idempotency_key": "unique-key-001",
+    "correlation_id": "req-trail-xyz"
 }'
 ```
 
 ---
 
+## 💎 Senior-Level Features
+- **Robust Idempotency:** Managed via SQL-level checks for order confirmation.
+- **Atomic Stock Management:** Prevents race conditions using atomic updates.
+- **Distributed Tracing:** Global `X-Correlation-Id` propagated across all services.
+- **Interactive Swagger Documentation:**
+  - Customers: [http://localhost:3001/api/docs](http://localhost:3001/api/docs)
+  - Orders: [http://localhost:3002/api/docs](http://localhost:3002/api/docs)
+
+---
+
 ## 📂 Project Structure
-```text
-.
-├── customers-api/       # NestJS Customers Service
-├── orders-api/          # NestJS Orders & Products Service
-├── lambda-orchestrator/ # Serverless Lambda Functions
-├── db/                  # SQL Schema and Seeds
-├── docs/                # Architecture Diagrams
-└── docker-compose.yml   # Infrastructure Orchestration
-```
+- `/customers-api`: NestJS service (Port 3001).
+- `/orders-api`: NestJS service (Port 3002).
+- `/lambda-orchestrator`: Serverless Framework with Node 22 native `fetch`.
+- `/db`: Base schema and seed data for MySQL 8.
+- `/docs`: Architecture sequence diagrams (Mermaid).

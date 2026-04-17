@@ -19,27 +19,35 @@ services:
       timeout: 5s
       retries: 5
 
-  # customers-api:
-  #   build: ./customers-api
-  #   container_name: customers_api
-  #   ports:
-  #     - "3001:3001"
-  #   environment:
-  #     - DATABASE_URL=mysql://user:password@mysql:3306/b2b_orders
-  #     - SERVICE_TOKEN=super-secret-token
-  #   depends_on:
-  #     mysql:
-  #       condition: service_healthy
+  customers-api:
+    build: 
+      context: ./customers-api
+      dockerfile: ../Dockerfile.api
+    container_name: customers_api
+    ports:
+      - "3001:3001"
+    environment:
+      - DATABASE_URL=mysql://user:password@mysql:3306/b2b_orders
+      - SERVICE_TOKEN=super-secret-token
+      - PORT=3001
+    depends_on:
+      mysql:
+        condition: service_healthy
 
-  # orders-api:
-  #   build: ./orders-api
-  #   container_name: orders_api
-  #   ports:
-  #     - "3002:3002"
-  #   environment:
-  #     - DATABASE_URL=mysql://user:password@mysql:3306/b2b_orders
-  #     - SERVICE_TOKEN=super-secret-token
-  #     - CUSTOMERS_API_URL=http://customers-api:3001
-  #   depends_on:
-  #     - mysql
-  #     - customers-api
+  orders-api:
+    build: 
+      context: ./orders-api
+      dockerfile: ../Dockerfile.api
+    container_name: orders_api
+    ports:
+      - "3002:3002"
+    environment:
+      - DATABASE_URL=mysql://user:password@mysql:3306/b2b_orders
+      - SERVICE_TOKEN=super-secret-token
+      - CUSTOMERS_API_URL=http://customers-api:3001
+      - PORT=3002
+    depends_on:
+      mysql:
+        condition: service_healthy
+      customers-api:
+        condition: service_started

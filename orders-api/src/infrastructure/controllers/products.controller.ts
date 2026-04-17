@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, Param, Query, Patch } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { IOrderRepository } from '../../domain/order.entity';
 import { Inject } from '@nestjs/common';
 
@@ -13,9 +13,10 @@ export class ProductsController {
 
   @Get()
   @ApiOperation({ summary: 'List products with search and pagination' })
-  @ApiQuery({ name: 'search', required: false })
-  @ApiQuery({ name: 'cursor', required: false, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, example: 'Mouse' })
+  @ApiQuery({ name: 'cursor', required: false, type: Number, example: 0 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
+  @ApiResponse({ status: 200, description: 'Returns a list of products available for orders.' })
   async findAll(
     @Query('search') search?: string,
     @Query('cursor') cursor?: number,
@@ -29,7 +30,10 @@ export class ProductsController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get product by ID' })
+  @ApiOperation({ summary: 'Get product details by ID' })
+  @ApiParam({ name: 'id', type: Number, example: 1 })
+  @ApiResponse({ status: 200, description: 'Returns product details including current stock.' })
+  @ApiResponse({ status: 404, description: 'Product not found.' })
   async findOne(@Param('id') id: string) {
     return this.orderRepository.findProductById(+id);
   }
