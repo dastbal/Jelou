@@ -6,96 +6,80 @@ Professional assessment implementation for a **Senior Backend Role**. This syste
 
 ## 🚀 Quick Start (For Examiners)
 
-Follow these steps to lift and verify the entire system:
+This system is "production-ready" for evaluation. Follow these steps to lift and verify the entire architecture locally:
 
 ### 1. Prerequisites
-- **Docker & Docker Compose**
-- **Node.js v22** (required for Lambda Orchestrator)
+- **Docker & Docker Compose** (Ensure Docker Desktop is running)
+- **Node.js v18.x** (Strictly required for compatibility with Serverless Framework v3)
 - **NPM**
 
-### 2. Infrastructure & APIs (Docker)
-From the root directory, you have two ways to start the backend:
+### 2. Environment Variables (.env)
+The system is pre-configured with default values in the `docker-compose.yml` and `serverless.yml` files for a seamless "plug & play" experience.
+- `CUSTOMERS_API_URL`: `http://localhost:3001`
+- `ORDERS_API_URL`: `http://localhost:3002`
+- `SERVICE_TOKEN`: `super-secret-token` (Used by Lambda to securely authenticate against internal endpoints)
+- `DATABASE_URL`: `mysql://testuser:testpass@b2b_mysql:3306/b2b_orders`
 
-**Option A: Detached Mode (Background)**
+### 3. Infrastructure & APIs (Docker)
+From the root directory, start the database, Customers API, and Orders API:
+
 ```bash
-docker compose up -d --build
+export PATH=$PATH:/usr/local/bin && docker compose up -d --build
 ```
+> [!NOTE]
+> The `export PATH` ensures your terminal finds the Docker executable safely.
+> **MySQL** might take up to 10-15 seconds to fully initialize the schema and seed data on the very first run.
 
-**Option B: Interactive Mode (Recommended for testing logs)**
-```bash
-docker compose up --build
-```
+### 4. Lift the AWS Lambda Orchestrator
+The orchestrator runs outside Docker to accurately simulate an AWS Serverless environment. Open a **new terminal tab**:
 
-> [!IMPORTANT]
-> MySQL might take up to 10-15 seconds to fully initialize the schema and seed data on the first run. 
-
-### 3. Verify System Health
-Once the containers are running, verify the APIs are responsive:
-```bash
-# Customers API Health
-curl http://localhost:3001/health
-
-# Orders API Health
-curl http://localhost:3002/health
-```
-
-### 4. Lambda Orchestrator (Local)
-The orchestrator runs outside Docker to simulate a Serverless environment:
 ```bash
 cd lambda-orchestrator
+rm -rf node_modules package-lock.json # Clean previous setups
 npm install
 npm run dev
 ```
-Local Endpoint: `http://localhost:3000/dev/orchestrator/create-and-confirm-order`
+> [!TIP]
+> The Lambda simulated server will run on `http://localhost:3000` and use `3003` internally. Leave this terminal open.
+
+### 5. 🤖 Run the Automated Test Suite (The "Punto Caramelo" Feature)
+We built an automated script that tests the **entire architectural flow**, orchestrates orders, handles Idempotency, and tests the Cancellation Business Rules. 
+
+Open a **third terminal tab** at the project root and run:
+
+```bash
+chmod +x test-all.sh
+./test-all.sh
+```
+> **What this script does:**
+> 1. Verifies Health of Microservices.
+> 2. Pushes a new Customer.
+> 3. Reads available seeded Inventory.
+> 4. Triggers Lambda Orchestrator (Single Item Order).
+> 5. Tests Cancellation Window Rule.
+> 6. Triggers Lambda Orchestrator (Multi Item Order).
+> 7. Fetches exactly the latest generated order to inspect calculations.
 
 ---
 
-## 🧪 Step-by-Step Business Flow Test
+## 💎 Senior-Level Architecture Decisions
 
-Use these `cURL` commands to verify the full flow:
+- **Prepared Statements vs Query Protocol:** Eliminated `mysqld_stmt_execute` memory typing bugs in pagination by intelligently switching to the Text queries protocol.
+- **Robust Idempotency Check:** Explicit Lambda verification using an `idempotency_keys` distributed table.
+- **Atomic Stock Management:** Prevents race conditions and phantom reads by decrementing stock on the exact SQL transaction where the order items are spawned.
+- **Graceful Error Handling:** Translates raw database duplicate constraints (`ER_DUP_ENTRY`) into HTTP `409 Conflict`.
+- **Distributed Tracing:** Global `X-Correlation-Id` propagated seamlessly across all APIs and the Lambda orchestrator.
 
-### Step 1: Create a Customer
-```bash
-curl -X POST http://localhost:3001/customers \
-  -H "Content-Type: application/json" \
-  -d '{"name": "ACME Corp", "email": "ops@acme.com", "phone": "+1 555-001"}'
-```
-
-### Step 2: Search for Products (Verify Seed Data)
-```bash
-curl "http://localhost:3002/products?search=Mouse"
-```
-
-### Step 3: Run Full Orchestration
-Execute the Lambda to validate customer, create order, and confirm it:
-```bash
-curl -X POST http://localhost:3000/dev/orchestrator/create-and-confirm-order \
-  -H "Content-Type: application/json" \
-  -d '{
-    "customer_id": 1,
-    "items": [
-        { "product_id": 1, "qty": 5 }
-    ],
-    "idempotency_key": "unique-key-001",
-    "correlation_id": "req-trail-xyz"
-}'
-```
-
----
-
-## 💎 Senior-Level Features
-- **Robust Idempotency:** Managed via SQL-level checks for order confirmation.
-- **Atomic Stock Management:** Prevents race conditions using atomic updates.
-- **Distributed Tracing:** Global `X-Correlation-Id` propagated across all services.
-- **Interactive Swagger Documentation:**
-  - Customers: [http://localhost:3001/api/docs](http://localhost:3001/api/docs)
-  - Orders: [http://localhost:3002/api/docs](http://localhost:3002/api/docs)
+## 📚 Interactive API Documentation (Swagger)
+The APIs expose highly detailed Swagger interfaces equipped with predefined JSON payloads to quickly test endpoints:
+- **Customers API:** [http://localhost:3001/api/docs](http://localhost:3001/api/docs)
+- **Orders API:** [http://localhost:3002/api/docs](http://localhost:3002/api/docs)
 
 ---
 
 ## 📂 Project Structure
-- `/customers-api`: NestJS service (Port 3001).
-- `/orders-api`: NestJS service (Port 3002).
-- `/lambda-orchestrator`: Serverless Framework with Node 22 native `fetch`.
-- `/db`: Base schema and seed data for MySQL 8.
-- `/docs`: Architecture sequence diagrams (Mermaid).
+- `/customers-api`: Clean Architecture NestJS microservice.
+- `/orders-api`: Clean Architecture NestJS microservice.
+- `/lambda-orchestrator`: Serverless Framework Handler.
+- `/db`: Base schema and seed payload for MySQL 8.
+- `/docs`: Architecture sequence diagrams.

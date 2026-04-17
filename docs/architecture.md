@@ -67,3 +67,34 @@ erDiagram
         int unit_price_cents
     }
 ```
+
+## Automated Regression Flow (`test-all.sh`)
+
+```mermaid
+sequenceDiagram
+    participant S as Test Script
+    participant C as Customers API (Port 3001)
+    participant O as Orders API (Port 3002)
+    participant L as Lambda Orchestrator (Port 3000)
+
+    S->>C: GET /health (Verify)
+    S->>O: GET /health (Verify)
+    
+    S->>C: POST /customers (Create Mock Customer)
+    C-->>S: Customer ID
+    
+    S->>O: GET /products (Fetch Inventory for Seeded Items)
+    O-->>S: Product IDs (ID 1 & 2)
+
+    S->>L: POST /orchestrator (ROUND 1: Single item)
+    L-->>S: Order JSON (Status: CONFIRMED)
+    
+    S->>O: POST /orders/{id}/cancel (Apply 10-min Business Rule)
+    O-->>S: 200 OK (Status: CANCELED, stock restored)
+    
+    S->>L: POST /orchestrator (ROUND 2: Multi items & logic validation)
+    L-->>S: Order JSON (Status: CONFIRMED)
+    
+    S->>O: GET /orders/{NEW_ID} (Validate DB totals & details)
+    O-->>S: Final Order JSON Dump
+```
