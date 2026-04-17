@@ -39,6 +39,18 @@ export class OrdersController {
     return this.ordersService.createOrder(data);
   }
 
+  @Get()
+  @ApiOperation({ summary: 'List all orders (Paginated)' })
+  @ApiQuery({ name: 'cursor', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiResponse({ status: 200, description: 'Returns a list of orders.' })
+  async findAll(
+    @Query('cursor') cursor?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.ordersService.findAll({ cursor, limit });
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get order by ID' })
   @ApiResponse({ status: 200, description: 'Returns order details including items.' })

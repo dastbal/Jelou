@@ -6,6 +6,9 @@ import { Order, OrderItem, Product, IdempotencyKey, IOrderRepository, OrderStatu
 export class MySqlOrderRepository implements IOrderRepository {
   constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
 
+  /**
+   * Creates a new order atomatically updating the stock within a transaction.
+   */
   async createOrder(order: Order, items: OrderItem[]): Promise<Order> {
     const connection = await this.pool.getConnection();
     await connection.beginTransaction();
@@ -63,6 +66,9 @@ export class MySqlOrderRepository implements IOrderRepository {
     };
   }
 
+  /**
+   * Retrieves all orders with pagination and filtering.
+   */
   async findAll(options: { status?: OrderStatus; from?: Date; to?: Date; cursor?: number; limit?: number }): Promise<Order[]> {
     const { status, from, to } = options;
     const cursor = options.cursor ? Number(options.cursor) : undefined;
@@ -154,10 +160,13 @@ export class MySqlOrderRepository implements IOrderRepository {
     return rows[0] as IdempotencyKey;
   }
 
+  /**
+   * Registers a new idempotency key.
+   */
   async createIdempotencyKey(data: IdempotencyKey): Promise<void> {
     await this.pool.execute(
       'INSERT INTO idempotency_keys (`key`, target_type, target_id, status, response_body, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [data.key, data.target_type, data.target_id, data.status, data.response_body, data.expires_at]
+      [data.key, data.target_type, data.target_id, data.status, data.response_body ?? null, data.expires_at ?? null]
     );
   }
 

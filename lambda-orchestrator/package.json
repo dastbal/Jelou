@@ -4,7 +4,7 @@
   "description": "B2B Lambda Orchestrator",
   "main": "handler.js",
   "scripts": {
-    "dev": "serverless offline start --reloadHandler",
+    "dev": "serverless offline start",
     "deploy": "serverless deploy"
   },
   "dependencies": {},

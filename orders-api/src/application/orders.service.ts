@@ -126,6 +126,18 @@ export class OrdersService {
     await this.orderRepository.updateStatus(orderId, OrderStatus.CANCELED);
   }
 
+  /**
+   * Retrieves a paginated list of orders.
+   * @param options Pagination and filtering options.
+   * @returns A promise that resolves to an array of orders.
+   */
+  async findAll(options: { status?: OrderStatus; from?: Date; to?: Date; cursor?: number; limit?: number }): Promise<Order[]> {
+    return this.orderRepository.findAll(options);
+  }
+
+  /**
+   * Retrieves a single order by ID.
+   */
   async findOne(id: number): Promise<Order> {
     const order = await this.orderRepository.findById(id);
     if (!order) throw new NotFoundException(`Order ${id} not found`);

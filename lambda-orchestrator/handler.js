@@ -2,7 +2,7 @@
  * Lambda Orchestrator - Node 22 (Native Fetch)
  */
 
-export const orchestrateOrder = async (event) => {
+module.exports.orchestrateOrder = async (event) => {
   const correlationId = event.headers['x-correlation-id'] || `lambda-${Date.now()}`;
   console.log(`[ORCHESTRATOR][${correlationId}] Starting orchestration...`);
 
